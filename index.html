@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DÓLAR ARG · MONITOR CAMBIARIO</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --orange: #FF6A00;
+    --orange-dim: #cc5500;
+    --orange-glow: rgba(255,106,0,0.35);
+    --orange-faint: rgba(255,106,0,0.08);
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --surface2: #111111;
+    --text: #e8e0d0;
+    --text-dim: #887060;
+    --green: #39ff14;
+    --yellow: #ffe600;
+    --red: #ff2d2d;
+    --border: rgba(255,106,0,0.25);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,106,0,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,106,0,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* ── SCANLINES ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.12) 2px,
+      rgba(0,0,0,0.12) 4px
+    );
+  }
+
+  /* ── CORNER DECORATIONS ── */
+  .corner-tl, .corner-tr, .corner-bl, .corner-br {
+    position: fixed; width: 60px; height: 60px; z-index: 10; pointer-events: none;
+  }
+  .corner-tl { top: 12px; left: 12px;
+    border-top: 2px solid var(--orange); border-left: 2px solid var(--orange); }
+  .corner-tr { top: 12px; right: 12px;
+    border-top: 2px solid var(--orange); border-right: 2px solid var(--orange); }
+  .corner-bl { bottom: 12px; left: 12px;
+    border-bottom: 2px solid var(--orange); border-left: 2px solid var(--orange); }
+  .corner-br { bottom: 12px; right: 12px;
+    border-bottom: 2px solid var(--orange); border-right: 2px solid var(--orange); }
+
+  /* ── LAYOUT ── */
+  #app {
+    position: relative; z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 36px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .brand-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.55rem; font-weight: 900;
+    color: var(--orange);
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 18px var(--orange-glow);
+  }
+  .brand-sub {
+    font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.25em;
+  }
+  #clock {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem; color: var(--orange-dim);
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 10px var(--orange-glow);
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px 28px 24px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--orange), transparent);
+  }
+  .card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--orange); letter-spacing: 0.2em;
+    margin-bottom: 22px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: '▶';
+    font-size: 0.5rem;
+  }
+
+  /* ── FORMS ── */
+  label {
+    display: block;
+    font-size: 0.68rem; color: var(--text-dim);
+    letter-spacing: 0.18em; margin-bottom: 7px;
+    text-transform: uppercase;
+  }
+  input[type="password"], input[type="text"], input[type="url"], select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.88rem;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--orange);
+    box-shadow: 0 0 12px var(--orange-glow);
+  }
+  select option { background: #111; }
+  .field { margin-bottom: 18px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.18em;
+    padding: 13px 28px;
+    border: 1px solid var(--orange);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--orange);
+    cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+    text-transform: uppercase;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--orange-faint);
+    box-shadow: 0 0 20px var(--orange-glow), inset 0 0 20px var(--orange-glow);
+  }
+  .btn-primary {
+    background: var(--orange-faint);
+  }
+  .btn-sm { font-size: 0.65rem; padding: 8px 18px; }
+  .btn-ghost { border-color: var(--border); color: var(--text-dim); }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--orange-dim); color: var(--orange-dim);
+    box-shadow: none;
+  }
+
+  /* ── SWEEP ANIMATION on disabled ── */
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    overflow: hidden;
+  }
+  .btn:disabled::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,106,0,0.15), transparent);
+    animation: sweep 1.6s linear infinite;
+  }
+  @keyframes sweep {
+    to { left: 160%; }
+  }
+
+  /* ── ERROR ── */
+  .error-msg {
+    color: var(--red); font-size: 0.75rem;
+    margin-top: 10px; letter-spacing: 0.08em;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ── PROGRESS ── */
+  #progress-wrap { display: none; }
+  .steps {
+    display: flex; flex-direction: column; gap: 10px;
+    margin-bottom: 22px;
+  }
+  .step {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 0.78rem; color: var(--text-dim);
+    transition: color 0.3s;
+  }
+  .step.active { color: var(--text); }
+  .step.done { color: var(--orange); }
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .step.done .step-dot { background: var(--orange); }
+  .step.active .step-dot {
+    background: var(--orange-dim);
+    box-shadow: 0 0 8px var(--orange-glow);
+    animation: pulse 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes pulse {
+    from { opacity: 0.5; transform: scale(0.8); }
+    to   { opacity: 1;   transform: scale(1.2); }
+  }
+  .progress-bar-track {
+    height: 3px; background: var(--surface2);
+    border-radius: 2px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--orange-dim), var(--orange));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.6s ease;
+    box-shadow: 0 0 8px var(--orange-glow);
+  }
+
+  /* ── RESULT ── */
+  #result-wrap { display: none; }
+  .result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+  }
+  .badge {
+    font-size: 0.62rem; letter-spacing: 0.2em;
+    padding: 4px 10px; border: 1px solid var(--border);
+    border-radius: 2px; color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .result-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── MARKDOWN ── */
+  #md-output {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.84rem; line-height: 1.75;
+    color: var(--text);
+  }
+  #md-output h1, #md-output h2, #md-output h3 {
+    font-family: 'Orbitron', sans-serif;
+    color: var(--orange); margin: 20px 0 10px;
+    letter-spacing: 0.1em;
+  }
+  #md-output h1 { font-size: 1.1rem; }
+  #md-output h2 { font-size: 0.95rem; }
+  #md-output h3 { font-size: 0.82rem; }
+  #md-output p { margin-bottom: 10px; }
+  #md-output strong { color: var(--orange-dim); }
+  #md-output ul, #md-output ol { padding-left: 20px; margin-bottom: 10px; }
+  #md-output li { margin-bottom: 4px; }
+  #md-output code {
+    background: var(--surface2); padding: 2px 6px; border-radius: 2px;
+    font-size: 0.82rem; color: var(--orange-dim);
+  }
+  #md-output pre {
+    background: var(--surface2); padding: 14px; border-radius: 4px;
+    overflow-x: auto; margin-bottom: 12px;
+    border-left: 3px solid var(--orange-dim);
+  }
+  #md-output pre code { background: none; padding: 0; }
+  #md-output blockquote {
+    border-left: 3px solid var(--orange-dim);
+    padding-left: 14px; color: var(--text-dim); margin-bottom: 10px;
+  }
+  #md-output table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }
+  #md-output th {
+    background: var(--surface2); color: var(--orange);
+    font-family: 'Orbitron', sans-serif; font-size: 0.68rem;
+    padding: 8px 12px; border: 1px solid var(--border);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  #md-output td { padding: 7px 12px; border: 1px solid var(--border); }
+  #md-output tr:nth-child(even) td { background: rgba(255,106,0,0.04); }
+  #md-output hr {
+    border: none; border-top: 1px solid var(--border); margin: 18px 0;
+  }
+
+  /* ── SEMAFORO COLORS ── */
+  .color-verde  { color: var(--green);  font-weight: bold; }
+  .color-amarillo { color: var(--yellow); font-weight: bold; }
+  .color-rojo   { color: var(--red);    font-weight: bold; }
+
+  /* ── JSON TOGGLE ── */
+  #json-raw {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    margin-top: 16px;
+    font-size: 0.73rem;
+    color: var(--text-dim);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  #json-raw.show { display: block; }
+
+  /* ── TOGGLE ── */
+  .toggle-row {
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer; width: fit-content;
+  }
+  .toggle {
+    width: 36px; height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 9px; background: var(--surface2);
+    position: relative; transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on {
+    background: var(--orange-faint);
+    border-color: var(--orange);
+  }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 2px; left: 2px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--text-dim);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .toggle.on::after {
+    transform: translateX(18px);
+    background: var(--orange);
+    box-shadow: 0 0 6px var(--orange-glow);
+  }
+  .toggle-label { font-size: 0.68rem; color: var(--text-dim); letter-spacing: 0.12em; }
+
+  /* ── WEBHOOK URL hint ── */
+  .hint { font-size: 0.65rem; color: var(--text-dim); margin-top: 5px; letter-spacing: 0.06em; }
+
+  /* ── SEPARATOR ── */
+  .sep {
+    border: none; border-top: 1px solid var(--border);
+    margin: 22px 0;
+  }
+
+  /* ── FULL WIDTH BTN ── */
+  .btn-full { width: 100%; }
+
+  /* ── STATUS INDICATOR ── */
+  .status-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--orange); margin-right: 6px;
+    box-shadow: 0 0 6px var(--orange-glow);
+    animation: pulse 1.2s ease-in-out infinite alternate;
+    vertical-align: middle;
+  }
+
+  /* ── SCREEN MANAGEMENT ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 480px) {
+    .brand-title { font-size: 1.1rem; }
+    #clock { font-size: 0.8rem; }
+    .card { padding: 18px 16px; }
+    .btn { font-size: 0.65rem; padding: 11px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="corner-tl"></div>
+<div class="corner-tr"></div>
+<div class="corner-bl"></div>
+<div class="corner-br"></div>
+
+<div id="app">
+
+  <header>
+    <div class="brand">
+      <div class="brand-title">DÓLAR·ARG</div>
+      <div class="brand-sub"><span class="status-dot"></span>monitor cambiario · tiempo real</div>
+    </div>
+    <div id="clock">00:00:00</div>
+  </header>
+
+  <!-- ═══════════════════════════════ LOGIN ═══════════════════════════════ -->
+  <div id="screen-login" class="screen active">
+    <div class="card">
+      <div class="card-title">AUTENTICACIÓN</div>
+
+      <div class="field">
+        <label>Contraseña de acceso</label>
+        <input type="password" id="password-input" placeholder="••••••••••••" autocomplete="current-password">
+      </div>
+      <div class="error-msg" id="login-error">⚠ Contraseña incorrecta. Reintentá.</div>
+      <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()">
+        INGRESAR AL SISTEMA
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ CONSULTA ════════════════════════════ -->
+  <div id="screen-query" class="screen">
+    <div class="card">
+      <div class="card-title">CONFIGURACIÓN</div>
+
+      <div class="field">
+        <label>Webhook URL (Make.com)</label>
+        <input type="url" id="webhook-url" placeholder="https://hook.eu2.make.com/xxxxxxxxxx">
+        <div class="hint">Se guarda automáticamente en el navegador.</div>
+      </div>
+
+      <hr class="sep">
+
+      <div class="field">
+        <label>Tipo de dólar</label>
+        <select id="sel-casa">
+          <option value="blue">Blue</option>
+          <option value="oficial">Oficial</option>
+          <option value="mep">MEP (Bolsa)</option>
+          <option value="ccl">CCL (Contado con Liqui)</option>
+          <option value="mayorista">Mayorista</option>
+          <option value="tarjeta">Tarjeta / Qatar</option>
+          <option value="cripto">Cripto (USDT)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Tipo de análisis</label>
+        <select id="sel-analisis">
+          <option value="completo">Completo</option>
+          <option value="brechas">Foco en brechas</option>
+          <option value="tendencia">Foco en tendencia</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary btn-full" id="analyze-btn" onclick="doAnalyze()">
+        ▶ ANALIZAR MERCADO CAMBIARIO
+      </button>
+      <div class="error-msg" id="query-error">⚠ Completá la URL del webhook antes de continuar.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ PROGRESO ════════════════════════════ -->
+  <div id="screen-progress" class="screen">
+    <div class="card">
+      <div class="card-title">PROCESANDO ANÁLISIS</div>
+
+      <div class="steps" id="steps-list">
+        <div class="step" id="step-0"><span class="step-dot"></span> Conectando al feed de mercado…</div>
+        <div class="step" id="step-1"><span class="step-dot"></span> Consultando cotizaciones en tiempo real…</div>
+        <div class="step" id="step-2"><span class="step-dot"></span> Calculando brechas cambiarias…</div>
+        <div class="step" id="step-3"><span class="step-dot"></span> Ejecutando modelo de análisis…</div>
+        <div class="step" id="step-4"><span class="step-dot"></span> Generando informe con IA…</div>
+      </div>
+
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ RESULTADO ═══════════════════════════ -->
+  <div id="screen-result" class="screen">
+    <div class="card">
+      <div class="result-header">
+        <div>
+          <div class="card-title" style="margin-bottom:4px">INFORME CAMBIARIO</div>
+          <span class="badge" id="result-meta">—</span>
+        </div>
+        <div class="result-actions">
+          <div class="toggle-row" onclick="toggleJson()">
+            <div class="toggle" id="json-toggle"></div>
+            <span class="toggle-label">VER JSON</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="md-output"></div>
+      <pre id="json-raw"></pre>
+    </div>
+
+    <button class="btn btn-ghost btn-full" onclick="showQuery()">
+      ← NUEVA CONSULTA
+    </button>
+  </div>
+
+</div><!-- /#app -->
+
+<script>
+/* ──────────────────────────────────────────────────────────
+   CLOCK
+────────────────────────────────────────────────────────── */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('es-AR', { hour12: false });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+/* ──────────────────────────────────────────────────────────
+   SCREEN ROUTER
+────────────────────────────────────────────────────────── */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ──────────────────────────────────────────────────────────
+   LOGIN
+────────────────────────────────────────────────────────── */
+const LOCAL_PASSWORD = 'fceuba2026';
+
+async function doLogin() {
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+  const pwd = document.getElementById('password-input').value.trim();
+
+  errEl.classList.remove('show');
+  btn.disabled = true;
+
+  const isVercel = window.location.hostname !== 'localhost' &&
+                   window.location.hostname !== '127.0.0.1' &&
+                   window.location.hostname !== '';
+
+  try {
+    if (isVercel) {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pwd })
+      });
+      if (!res.ok) throw new Error('Invalid');
+    } else {
+      if (pwd !== LOCAL_PASSWORD) throw new Error('Invalid');
+      await new Promise(r => setTimeout(r, 500)); // simulate
+    }
+
+    sessionStorage.setItem('auth', '1');
+    show('query');
+    loadSavedWebhook();
+  } catch (_) {
+    errEl.classList.add('show');
+    document.getElementById('password-input').value = '';
+    document.getElementById('password-input').focus();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// enter key on password
+document.getElementById('password-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+/* ──────────────────────────────────────────────────────────
+   WEBHOOK SAVE/LOAD
+────────────────────────────────────────────────────────── */
+const WEBHOOK_KEY = 'dolar_webhook_url';
+
+function loadSavedWebhook() {
+  const saved = localStorage.getItem(WEBHOOK_KEY);
+  if (saved) document.getElementById('webhook-url').value = saved;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // restore session
+  if (sessionStorage.getItem('auth') === '1') {
+    show('query');
+    loadSavedWebhook();
+  }
+});
+
+document.getElementById('webhook-url').addEventListener('input', function() {
+  if (this.value.trim()) localStorage.setItem(WEBHOOK_KEY, this.value.trim());
+});
+
+/* ──────────────────────────────────────────────────────────
+   PROGRESS ANIMATION
+────────────────────────────────────────────────────────── */
+let progressTimer = null;
+
+function runProgress(durationMs) {
+  const steps = [0,1,2,3,4];
+  const fill = document.getElementById('progress-fill');
+  let current = -1;
+
+  // Reset
+  steps.forEach(i => {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active', 'done');
+  });
+  fill.style.width = '0%';
+
+  const intervalMs = durationMs / steps.length;
+
+  function advance() {
+    if (current >= 0) {
+      document.getElementById('step-' + current).classList.remove('active');
+      document.getElementById('step-' + current).classList.add('done');
+    }
+    current++;
+    if (current < steps.length) {
+      document.getElementById('step-' + current).classList.add('active');
+      fill.style.width = ((current + 1) / steps.length * 100) + '%';
+      progressTimer = setTimeout(advance, intervalMs);
+    }
+  }
+  advance();
+}
+
+function stopProgress() {
+  if (progressTimer) clearTimeout(progressTimer);
+  // complete all
+  for (let i = 0; i <= 4; i++) {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active');
+    el.classList.add('done');
+  }
+  document.getElementById('progress-fill').style.width = '100%';
+}
+
+/* ──────────────────────────────────────────────────────────
+   ANALYZE
+────────────────────────────────────────────────────────── */
+let lastRawResponse = null;
+
+async function doAnalyze() {
+  const btn = document.getElementById('analyze-btn');
+  const errEl = document.getElementById('query-error');
+  const webhookUrl = document.getElementById('webhook-url').value.trim();
+  const casa = document.getElementById('sel-casa').value;
+  const tipoAnalisis = document.getElementById('sel-analisis').value;
+
+  errEl.classList.remove('show');
+
+  if (!webhookUrl) {
+    errEl.classList.add('show');
+    return;
+  }
+  if (!webhookUrl.startsWith('http')) {
+    errEl.textContent = '⚠ La URL del webhook no parece válida.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  btn.disabled = true;
+
+  const payload = {
+    tipo_analisis: tipoAnalisis,
+    casa: casa,
+    timestamp: new Date().toISOString()
+  };
+
+  show('progress');
+  runProgress(18000); // ~18s estimated, adjust to taste
+
+  try {
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    let rawText = await res.text();
+    let data;
+    try { data = JSON.parse(rawText); } catch (_) { data = { texto: rawText }; }
+
+    lastRawResponse = data;
+    stopProgress();
+
+    await new Promise(r => setTimeout(r, 400)); // brief pause after 100%
+    renderResult(data, casa, tipoAnalisis);
+
+  } catch (err) {
+    stopProgress();
+    show('query');
+    errEl.textContent = '⚠ Error al contactar el webhook: ' + err.message;
+    errEl.classList.add('show');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   RENDER RESULT
+────────────────────────────────────────────────────────── */
+function colorizeTrafficLight(html) {
+  // VERDE → green emoji + styled
+  html = html.replace(/\bVERDE\b/g, '<span class="color-verde">🟢 VERDE</span>');
+  html = html.replace(/\bAMARILLO\b/g, '<span class="color-amarillo">🟡 AMARILLO</span>');
+  html = html.replace(/\bROJO\b/g, '<span class="color-rojo">🔴 ROJO</span>');
+  return html;
+}
+
+const casaLabels = {
+  blue: 'Blue', oficial: 'Oficial', mep: 'MEP', ccl: 'CCL',
+  mayorista: 'Mayorista', tarjeta: 'Tarjeta', cripto: 'Cripto'
+};
+const analisisLabels = {
+  completo: 'Completo', brechas: 'Brechas', tendencia: 'Tendencia'
+};
+
+function renderResult(data, casa, tipo) {
+  // Extract text from various response shapes
+  const texto = data.texto || data.text || data.content ||
+    data.output || data.resultado || data.message ||
+    (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+
+  // Render markdown
+  const rawHtml = marked.parse(String(texto));
+  const colorized = colorizeTrafficLight(rawHtml);
+  document.getElementById('md-output').innerHTML = colorized;
+
+  // Meta badge
+  const now = new Date();
+  document.getElementById('result-meta').textContent =
+    `${casaLabels[casa]} · ${analisisLabels[tipo]} · ${now.toLocaleTimeString('es-AR', { hour12: false })}`;
+
+  // JSON raw
+  document.getElementById('json-raw').textContent = JSON.stringify(data, null, 2);
+
+  // Reset toggle
+  const tog = document.getElementById('json-toggle');
+  tog.classList.remove('on');
+  document.getElementById('json-raw').classList.remove('show');
+
+  show('result');
+}
+
+/* ──────────────────────────────────────────────────────────
+   JSON TOGGLE
+────────────────────────────────────────────────────────── */
+function toggleJson() {
+  const tog = document.getElementById('json-toggle');
+  const raw = document.getElementById('json-raw');
+  tog.classList.toggle('on');
+  raw.classList.toggle('show');
+}
+
+/* ──────────────────────────────────────────────────────────
+   NUEVA CONSULTA
+────────────────────────────────────────────────────────── */
+function showQuery() {
+  show('query');
+}
+</script>
+</body>
+</html>
